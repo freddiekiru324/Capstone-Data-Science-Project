@@ -1,5 +1,4 @@
 """
-[app](https://capstone-data-science-project-dktwfa44tpcrsecbtmoptq.streamlit.app/)
 Treatment recommender - user-based collaborative filtering (cosine similarity)
 Target: Treatment
 Run:  pip install streamlit pandas numpy
@@ -13,6 +12,10 @@ import streamlit as st
 
 st.set_page_config(page_title="Treatment Recommender", page_icon="🩺", layout="wide")
 
+# Columns to exclude from the app (matched ignoring case, spaces, underscores)
+EXCLUDE = {"country", "occupation", "workinterest", "careoptions", "careoption"}
+
+
 # ---------------------------------------------------------------- data
 @st.cache_data(show_spinner="Loading and cleaning data...")
 def load(raw: bytes):
@@ -21,6 +24,11 @@ def load(raw: bytes):
     # same cleaning as the notebook
     df = df.drop(columns=[c for c in df.columns
                           if c.lower() == "timestamp" or re.search(r"\.\d+$", c)])
+
+    # remove unwanted columns from the app
+    df = df.drop(columns=[c for c in df.columns
+                          if re.sub(r"[^a-z]", "", c.lower()) in EXCLUDE])
+
     if "SelfEmployed" in df.columns:
         df["SelfEmployed"] = df["SelfEmployed"].bfill()
     df = df.drop_duplicates()
@@ -121,11 +129,13 @@ with st.sidebar:
     st.session_state.setdefault("k", 200)
     k = st.slider("k (most similar patients)", 5, 2000, key="k", step=5)
 
+
 # --- profile form
 def random_patient():
     i = np.random.randint(len(df))
     for j, c in enumerate(feats):
         st.session_state[f"sel_{c}"] = df.at[i, c]
+
 
 st.subheader("Describe the individual")
 st.button("🎲 Load random patient", on_click=random_patient)
